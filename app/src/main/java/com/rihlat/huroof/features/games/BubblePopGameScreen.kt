@@ -1,6 +1,5 @@
 package com.rihlat.huroof.features.games
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -208,7 +207,7 @@ fun BubblePopGameScreen(
                             .scale(scale),
                         contentAlignment = Alignment.Center
                     ) {
-                        AnimatedVisibility(visible = !isPopped) {
+                        if (scale > 0.02f) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()

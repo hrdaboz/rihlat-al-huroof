@@ -340,7 +340,7 @@ private fun StagePathNode(
                     maxLines = 1
                 )
                 Text(
-                    text = if (unlocked) "$glyph • ${stage.worldNameAr}" else "تفتح عند ${stage.starsRequiredToUnlock} نجوم",
+                    text = if (unlocked) "$glyphs • ${stage.worldNameAr}" else "تفتح عند ${stage.starsRequiredToUnlock} نجوم",
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppColors.OnSurfaceVariant,
                     maxLines = 1
