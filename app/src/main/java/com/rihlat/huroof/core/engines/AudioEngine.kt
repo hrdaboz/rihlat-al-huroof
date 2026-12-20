@@ -36,19 +36,23 @@ class AudioEngine(private val context: Context) {
     private var hapticsEnabled: Boolean = true
     private var autoReadEnabled: Boolean = true
 
-    private val soundPool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(4)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-        )
-        .build()
+    private val soundPool: SoundPool? = try {
+        SoundPool.Builder()
+            .setMaxStreams(4)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .build()
+    } catch (_: Throwable) {
+        null
+    }
 
     private val toneGenerator: ToneGenerator? = try {
         ToneGenerator(AudioManager.STREAM_MUSIC, 45)
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
         null
     }
 
@@ -243,7 +247,7 @@ class AudioEngine(private val context: Context) {
             releaseActivePlayer()
             tts?.stop()
             tts?.shutdown()
-            soundPool.release()
+            soundPool?.release()
             toneGenerator?.release()
         } catch (_: Exception) {
         }

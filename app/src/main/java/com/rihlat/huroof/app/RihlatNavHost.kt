@@ -1,5 +1,14 @@
 package com.rihlat.huroof.app
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -7,10 +16,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.rihlat.huroof.R
+import com.rihlat.huroof.core.ui.components.WorldScaffold
 import com.rihlat.huroof.core.model.AgeGroup
 import com.rihlat.huroof.core.model.CurriculumData
 import com.rihlat.huroof.core.model.RewardOutcome
@@ -70,7 +88,32 @@ fun RihlatNavHost(viewModel: MainViewModel) {
 
     var pendingParentAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    val profile = activeProfile ?: return
+    val profile = activeProfile
+    if (profile == null) {
+        WorldScaffold(bgResId = R.drawable.bg_ref_welcome_meadow) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ui_logo_alif_cube),
+                    contentDescription = "رحلة الحروف",
+                    modifier = Modifier.size(110.dp)
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "رحلة الحروف",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 28.sp
+                )
+                Spacer(Modifier.height(16.dp))
+                CircularProgressIndicator(color = Color.White)
+            }
+        }
+        return
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
