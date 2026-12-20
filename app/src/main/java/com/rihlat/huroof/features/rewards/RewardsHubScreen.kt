@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,16 +48,13 @@ import com.rihlat.huroof.core.model.SkillDomain
 import com.rihlat.huroof.core.theme.AppColors
 import com.rihlat.huroof.core.ui.components.ImageIconButton3D
 import com.rihlat.huroof.core.ui.components.StarPillHud
-import com.rihlat.huroof.core.ui.components.TitleBanner3D
 import com.rihlat.huroof.core.ui.components.WoodPanel3D
 import com.rihlat.huroof.core.ui.components.WorldScaffold
 
 /**
- * غرفة الكنوز والإتقان (Rewards, Skills & Sticker Shop).
- * Directly inspired by Google Stitch nano_banana_1:
- * - 4 Magic Skill Gems (البصر / السمع / التتبع / المتشابهات %)
- * - Unlockable Badges Gallery (using ic_badge_shield_3d)
- * - Magic Gems Collectible Sticker Shop (100% free, zero real money / zero IAP!)
+ * Pixel-faithful Rewards & Treasure Room matching Google Stitch reference `nano_banana_1`!
+ * Uses: cozy treasure room `_2`, banner `3d_6`, open chest `3d_8`, diamond medal `3d_170`,
+ * star medal `3d_171`, gold trophy `3d_172`, heart shield `3d_73`!
  */
 @Composable
 fun RewardsHubScreen(
@@ -67,14 +65,16 @@ fun RewardsHubScreen(
     onBuySticker: (ShopStickerItem) -> Unit
 ) {
     var shopMessage by remember { mutableStateOf<String?>(null) }
-    WorldScaffold(bgResId = R.drawable.bg_world_candy, maxContentWidth = 640.dp) {
+
+    WorldScaffold(bgResId = R.drawable.bg_ref_treasure_room, maxContentWidth = 640.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -82,45 +82,54 @@ fun RewardsHubScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 ImageIconButton3D(
-                    drawableRes = R.drawable.ic_btn_back_3d,
+                    drawableRes = R.drawable.ui_btn_back_blue,
                     contentDescription = "العودة",
                     onClick = onBack,
                     size = 50.dp
                 )
-                TitleBanner3D(
-                    text = "غرفة الكنوز والإتقان",
-                    bgColor = AppColors.PurplePlay,
-                    borderColor = AppColors.OnPurpleSoft,
-                    textColor = Color.White
-                )
                 StarPillHud(stars = profile.starsTotal, gems = profile.gemsTotal)
             }
 
+            Image(
+                painter = painterResource(id = R.drawable.ui_banner_treasure),
+                contentDescription = "غرفة الكنوز والإتقان",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(0.92f).height(64.dp)
+            )
+
+            Image(
+                painter = painterResource(id = R.drawable.ui_chest_open_gold),
+                contentDescription = "صندوق الكنز",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(135.dp)
+            )
+
             // 4 Skill Gems Dashboard
-            WoodPanel3D(contentPadding = PaddingValues(16.dp)) {
+            WoodPanel3D(
+                useWideWood = false,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 22.dp)
+            ) {
                 Text(
                     text = "جواهر مهاراتك السحرية",
                     style = MaterialTheme.typography.titleLarge,
                     color = AppColors.OnGoldStar,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
 
                 val items = listOf(
-                    Triple(SkillDomain.VISUAL, AppColors.Primary, AppColors.SkySoft),
-                    Triple(SkillDomain.AUDITORY, AppColors.PurplePlay, AppColors.PurpleSoft),
-                    Triple(SkillDomain.TRACING, AppColors.MintJoy, AppColors.MintSoft),
-                    Triple(SkillDomain.DOTS, AppColors.OrangePop, AppColors.GoldStar.copy(alpha = 0.25f))
+                    Triple(SkillDomain.VISUAL, R.drawable.ui_medal_diamond, AppColors.Primary),
+                    Triple(SkillDomain.AUDITORY, R.drawable.ui_medal_star, AppColors.PurplePlay),
+                    Triple(SkillDomain.TRACING, R.drawable.ui_trophy_gold, AppColors.MintJoy),
+                    Triple(SkillDomain.DOTS, R.drawable.ui_shield_heart, AppColors.OrangePop)
                 )
 
                 items.chunked(2).forEach { pair ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 5.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        pair.forEach { (domain, accent, softBg) ->
+                        pair.forEach { (domain, iconRes, accent) ->
                             val score = skillScores[domain.code]
                             val pct = if (score != null && score.attemptCount > 0) {
                                 ((score.successCount.toFloat() / score.attemptCount.toFloat()) * 100).toInt().coerceIn(0, 100)
@@ -128,26 +137,26 @@ fun RewardsHubScreen(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(softBg)
-                                    .border(2.5.dp, accent, RoundedCornerShape(20.dp))
-                                    .padding(vertical = 14.dp, horizontal = 10.dp),
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color.White.copy(alpha = 0.86f))
+                                    .border(2.5.dp, accent, RoundedCornerShape(18.dp))
+                                    .padding(vertical = 12.dp, horizontal = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Image(
-                                    painter = painterResource(id = R.drawable.ic_gems_magic_3d),
+                                    painter = painterResource(id = iconRes),
                                     contentDescription = domain.labelAr,
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(44.dp)
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = domain.labelAr,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 16.sp,
+                                    fontSize = 15.sp,
                                     color = accent
                                 )
                                 Text(
-                                    text = if (score == null || score.attemptCount == 0) "ابدأ اللعب!" else "$pct%",
+                                    text = if (score == null || score.attemptCount == 0) "ابدأ!" else "$pct%",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 18.sp,
                                     color = AppColors.OnSurface
@@ -158,43 +167,37 @@ fun RewardsHubScreen(
                 }
             }
 
-            // Badges Showcase
-            WoodPanel3D(contentPadding = PaddingValues(16.dp)) {
+            // Badges Gallery using real 3D heart shield & gold medals
+            WoodPanel3D(
+                useWideWood = true,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp)
+            ) {
                 Text(
                     text = "أوسمة البطولة",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = AppColors.OnGoldStar
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 CurriculumData.badges.forEach { badge ->
                     val unlocked = profile.starsTotal >= badge.requiredStars
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (unlocked) AppColors.MintSoft else Color(0xFFE2E8F0))
-                            .border(
-                                2.dp,
-                                if (unlocked) AppColors.MintJoy else AppColors.LockGray,
-                                RoundedCornerShape(16.dp)
-                            )
                             .padding(10.dp)
                             .alpha(if (unlocked) 1f else 0.65f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.ic_badge_shield_3d),
+                            painter = painterResource(id = if (unlocked) R.drawable.ui_shield_heart else R.drawable.ui_node_locked),
                             contentDescription = badge.titleAr,
-                            modifier = Modifier.size(42.dp)
+                            modifier = Modifier.size(40.dp)
                         )
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = badge.titleAr,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = AppColors.OnGoldStar
-                            )
+                            Text(badge.titleAr, fontWeight = FontWeight.ExtraBold, color = AppColors.OnGoldStar)
                             Text(
                                 text = if (unlocked) badge.descriptionAr else "يُفتح عند ${badge.requiredStars} نجوم",
                                 style = MaterialTheme.typography.labelSmall,
@@ -202,7 +205,7 @@ fun RewardsHubScreen(
                             )
                         }
                         Text(
-                            text = if (unlocked) "مفتوح ✓" else "🔒",
+                            text = if (unlocked) "✓" else "🔒",
                             fontWeight = FontWeight.ExtraBold,
                             color = if (unlocked) AppColors.MintJoy else AppColors.OnSurfaceVariant
                         )
@@ -210,10 +213,13 @@ fun RewardsHubScreen(
                 }
             }
 
-            // Collectible Sticker Shop (Magic Gems only — zero real money!)
-            WoodPanel3D(contentPadding = PaddingValues(16.dp)) {
+            // Magic Gems Collectible Sticker Shop
+            WoodPanel3D(
+                useWideWood = true,
+                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 20.dp)
+            ) {
                 Text(
-                    text = "متجر الملصقات (بالجواهر السحرية فقط)",
+                    text = "متجر الملصقات (بالجواهر فقط)",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = AppColors.OnGoldStar
                 )
@@ -224,8 +230,7 @@ fun RewardsHubScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(AppColors.SkySoft)
-                            .border(1.5.dp, AppColors.Primary, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -237,71 +242,52 @@ fun RewardsHubScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
 
                 CompanionCatalog.shopItems.chunked(2).forEach { pair ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 5.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         pair.forEach { item ->
                             val owned = item.id in unlockedItemIds
                             val canAfford = profile.gemsTotal >= item.costGems
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(if (owned) AppColors.MintSoft else AppColors.WoodCream)
-                                    .border(
-                                        2.5.dp,
-                                        when {
-                                            owned -> AppColors.MintJoy
-                                            canAfford -> AppColors.GoldDark
-                                            else -> AppColors.LockGray
-                                        },
-                                        RoundedCornerShape(20.dp)
-                                    )
+                                    .height(104.dp)
                                     .clickable(enabled = !owned) {
                                         if (canAfford) {
-                                            shopMessage = "مبروك! حصلت على ${item.titleAr} 🎉"
+                                            shopMessage = "مبروك! حصلت على ${item.titleAr}"
                                             onBuySticker(item)
                                         } else {
-                                            val needed = item.costGems - profile.gemsTotal
-                                            shopMessage = "تحتاج $needed جواهر إضافية — أكمل مرحلة لجمعها! 💎"
+                                            shopMessage = "تحتاج ${item.costGems - profile.gemsTotal} جواهر إضافية!"
                                         }
-                                    }
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(text = item.emoji, fontSize = 36.sp)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = item.titleAr,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
-                                    textAlign = TextAlign.Center,
-                                    color = AppColors.OnGoldStar
+                                Image(
+                                    painter = painterResource(
+                                        id = if (owned) R.drawable.ui_tile_mint else R.drawable.ui_tile_gold
+                                    ),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.FillBounds,
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                                Spacer(Modifier.height(4.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(
-                                            when {
-                                                owned -> AppColors.MintJoy
-                                                canAfford -> AppColors.Primary
-                                                else -> AppColors.LockGray
-                                            }
-                                        )
-                                        .padding(horizontal = 10.dp, vertical = 3.dp)
-                                ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(text = item.emoji, fontSize = 30.sp)
                                     Text(
-                                        text = if (owned) "مملوك ✓" else "💎 ${item.costGems}",
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp
+                                        text = item.titleAr,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 12.sp,
+                                        textAlign = TextAlign.Center,
+                                        color = AppColors.OnGoldStar
+                                    )
+                                    Text(
+                                        text = if (owned) "مملوك ✓" else "${item.costGems} جوهرة",
+                                        color = if (owned) AppColors.MintJoy else AppColors.Primary,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 11.sp
                                     )
                                 }
                             }

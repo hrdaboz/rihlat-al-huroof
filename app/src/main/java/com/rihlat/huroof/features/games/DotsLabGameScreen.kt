@@ -1,12 +1,12 @@
 package com.rihlat.huroof.features.games
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,8 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,16 +40,14 @@ import com.rihlat.huroof.R
 import com.rihlat.huroof.core.engines.StarsRewardEngine
 import com.rihlat.huroof.core.model.CompanionCatalog
 import com.rihlat.huroof.core.theme.AppColors
-import com.rihlat.huroof.core.ui.components.ChunkyButton3D
 import com.rihlat.huroof.core.ui.components.ImageIconButton3D
-import com.rihlat.huroof.core.ui.components.TitleBanner3D
-import com.rihlat.huroof.core.ui.components.WoodPanel3D
 import com.rihlat.huroof.core.ui.components.WorldScaffold
 import kotlinx.coroutines.delay
 
 /**
- * مختبر النقاط (Dot Placement Lab — directly inspired by Google Stitch nano_banana_5!).
- * Trains Arabic look-alike letter discrimination (ب/ت/ث، ج/ح/خ، د/ذ، ر/ز، س/ش، ص/ض، ط/ظ، ع/غ، ف/ق).
+ * Pixel-faithful Dots Lab (مختبر النقاط) matching Google Stitch reference `nano_banana_5`!
+ * Uses: glowing crystal cave `_7` (already has the glowing pedestal!), banner `3d_37`,
+ * purple pill `3d_38`, back `3d_5`, speaker `3d_23`, dashed glowing dot target rings!
  */
 @Composable
 fun DotsLabGameScreen(
@@ -81,11 +79,11 @@ fun DotsLabGameScreen(
         placedCount = 0
         solved = false
         val dotsWord = when (current.requiredDots) {
-            1 -> "نقطة واحدة"
+            1 -> "النقطة السحرية"
             2 -> "نقطتين"
             else -> "٣ نقاط"
         }
-        feedbackText = "ضع $dotsWord لصنع حرف ${current.targetNameAr}!"
+        feedbackText = "ضع $dotsWord لصنع حرف ${current.targetNameAr} (${current.targetGlyph})!"
         onAutoSpeak("ضَعِ النُّقْطَةَ السِّحْرِيَّةَ لِصُنْعِ حَرْفِ ${current.targetNameAr}")
     }
 
@@ -124,7 +122,7 @@ fun DotsLabGameScreen(
         }
     }
 
-    WorldScaffold(bgResId = R.drawable.bg_tracing_night) {
+    WorldScaffold(bgResId = R.drawable.bg_ref_dots_cave) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -133,168 +131,154 @@ fun DotsLabGameScreen(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Header: speaker + real banner `3d_37` + back
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 ImageIconButton3D(
-                    drawableRes = R.drawable.ic_btn_back_3d,
+                    drawableRes = R.drawable.ui_btn_back_blue,
                     contentDescription = "العودة",
                     onClick = onBack,
-                    size = 50.dp
+                    size = 52.dp
                 )
-                TitleBanner3D(
-                    text = "مختبر النقاط • ${index + 1}/${challenges.size}",
-                    bgColor = AppColors.PurplePlay,
-                    borderColor = AppColors.OnPurpleSoft,
-                    textColor = Color.White
+                Image(
+                    painter = painterResource(id = R.drawable.ui_banner_dots_lab),
+                    contentDescription = "مختبر النقاط",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.height(54.dp).weight(1f).padding(horizontal = 6.dp)
                 )
                 ImageIconButton3D(
-                    drawableRes = R.drawable.ic_btn_audio_3d,
-                    contentDescription = "أعد السؤال",
+                    drawableRes = R.drawable.ui_btn_speaker_gold,
+                    contentDescription = "استمع",
                     onClick = { onSpeak("حَرْفُ ${current.targetNameAr}") },
-                    size = 50.dp
+                    size = 52.dp
                 )
             }
 
-            // Instruction Banner
+            // Real Purple Instruction Pill (3d_38)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(50))
-                    .background(AppColors.PurplePlay.copy(alpha = 0.92f))
-                    .border(2.dp, AppColors.GoldStar, RoundedCornerShape(50))
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                    .height(60.dp),
                 contentAlignment = Alignment.Center
             ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ui_pill_purple_glow),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
                 Text(
                     text = feedbackText,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White,
-                    textAlign = TextAlign.Center
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 )
             }
 
-            // Magic Pedestal Stage with 3 Interactive Dot Zones
-            WoodPanel3D(
-                backgroundColor = Color(0xFF1E1B4B).copy(alpha = 0.92f),
-                borderColor = AppColors.GoldStar,
-                bevelColor = AppColors.PurplePlay,
-                contentPadding = PaddingValues(vertical = 24.dp, horizontal = 20.dp)
+            // Giant Golden Arabic Letter floating directly above the crystal cave pedestal!
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                DotRingTarget(
+                    label = "فوق الحرف",
+                    dotsShown = if (placedZone == "above") placedCount else 0,
+                    isSolved = solved && current.correctZone == "above",
+                    onClick = { handleZoneTap("above") }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(185.dp)
+                        .clickable { handleZoneTap("inside") },
+                    contentAlignment = Alignment.Center
                 ) {
-                    DotTargetZone(
-                        label = "فوق الحرف",
-                        dotsShown = if (placedZone == "above") placedCount else 0,
-                        isSolvedTarget = solved && current.correctZone == "above",
-                        onClick = { handleZoneTap("above") }
+                    Text(
+                        text = if (solved) current.targetGlyph else current.baseGlyph,
+                        fontSize = 138.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (solved) Color(0xFF4ADE80) else AppColors.GoldStar
                     )
-
-                    Box(
-                        modifier = Modifier
-                            .size(160.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(2.dp, AppColors.GoldStar.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
-                            .clickable { handleZoneTap("inside") },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (solved) current.targetGlyph else current.baseGlyph,
-                            fontSize = 112.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (solved) AppColors.MintJoy else AppColors.GoldStar
-                        )
-                        if (!solved && placedZone == "inside" && placedCount > 0) {
-                            DotDotsRow(placedCount)
-                        }
-                    }
-
-                    DotTargetZone(
-                        label = "تحت الحرف",
-                        dotsShown = if (placedZone == "below") placedCount else 0,
-                        isSolvedTarget = solved && current.correctZone == "below",
-                        onClick = { handleZoneTap("below") }
-                    )
-
-                    if (current.correctZone == "inside") {
-                        Text(
-                            text = "تلميح: يمكنك أيضًا الضغط داخل بطن الحرف!",
-                            color = AppColors.SkyBright,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    if (!solved && placedZone == "inside" && placedCount > 0) {
+                        GlowingDots(placedCount)
                     }
                 }
+
+                DotRingTarget(
+                    label = "تحت الحرف",
+                    dotsShown = if (placedZone == "below") placedCount else 0,
+                    isSolved = solved && current.correctZone == "below",
+                    onClick = { handleZoneTap("below") }
+                )
             }
 
-            ChunkyButton3D(
-                text = "استمع لاسم الحرف",
-                onClick = { onSpeak("اصْنَعْ حَرْفَ ${current.targetNameAr}") },
-                containerColor = AppColors.GoldStar,
-                bevelColor = AppColors.GoldDark,
-                contentColor = AppColors.OnGoldStar,
-                height = 56.dp,
-                modifier = Modifier.fillMaxWidth()
-            )
+            // Bottom purple prompt pill (matching nano_banana_5)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.9f)
+                    .height(56.dp)
+                    .clickable { onSpeak("اصْنَعْ حَرْفَ ${current.targetNameAr}") },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ui_pill_purple_glow),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Text(
+                    text = "اضغط على مكان النقطة الصحيح! (${index + 1}/${challenges.size})",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun DotTargetZone(
+private fun DotRingTarget(
     label: String,
     dotsShown: Int,
-    isSolvedTarget: Boolean,
+    isSolved: Boolean,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
-            .fillMaxWidth(0.75f)
-            .height(60.dp)
-            .shadow(4.dp, RoundedCornerShape(50))
             .clip(RoundedCornerShape(50))
-            .background(
-                when {
-                    isSolvedTarget -> AppColors.MintJoy.copy(alpha = 0.85f)
-                    dotsShown > 0 -> AppColors.PurplePlay
-                    else -> Color.White.copy(alpha = 0.14f)
-                }
-            )
+            .background(if (isSolved) Color(0xCC047857) else Color(0x883B0764))
             .border(
                 width = 2.5.dp,
-                color = if (isSolvedTarget) Color.White else AppColors.GoldStar.copy(alpha = 0.8f),
+                color = if (isSolved) Color.White else AppColors.GoldStar,
                 shape = RoundedCornerShape(50)
             )
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         if (dotsShown > 0) {
-            DotDotsRow(dotsShown)
+            GlowingDots(dotsShown)
             Spacer(Modifier.width(8.dp))
         }
-        Text(
-            text = label,
-            color = Color.White,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 16.sp
-        )
+        Text(text = label, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
     }
 }
 
 @Composable
-private fun DotDotsRow(count: Int) {
+private fun GlowingDots(count: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(count.coerceAtMost(3)) {
             Box(
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(22.dp)
                     .clip(CircleShape)
                     .background(AppColors.GoldStar)
                     .border(2.dp, Color.White, CircleShape)

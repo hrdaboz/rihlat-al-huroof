@@ -20,6 +20,7 @@ import com.rihlat.huroof.features.games.DotsLabGameScreen
 import com.rihlat.huroof.features.games.HarakatLabGameScreen
 import com.rihlat.huroof.features.games.ListenChooseGameScreen
 import com.rihlat.huroof.features.games.MemoryMatchGameScreen
+import com.rihlat.huroof.features.games.SoundBoxGameScreen
 import com.rihlat.huroof.features.games.TracingGameScreen
 import com.rihlat.huroof.features.hub.StageGamesHubScreen
 import com.rihlat.huroof.features.journey.JourneyMapScreen
@@ -31,13 +32,16 @@ import com.rihlat.huroof.features.rewards.RewardsHubScreen
 import com.rihlat.huroof.features.settings.SettingsAudioScreen
 import com.rihlat.huroof.features.timer.RestScreen
 import com.rihlat.huroof.features.victory.StageVictoryScreen
+import com.rihlat.huroof.features.welcome.WelcomeMascotScreen
 
 object Routes {
+    const val WELCOME_MASCOT = "welcome_mascot"
     const val JOURNEY = "journey"
     const val STAGE_HUB = "stage_hub"
     const val LETTERS = "letters"
     const val TRACING = "tracing"
     const val DOTS_LAB = "dots_lab"
+    const val SOUND_BOX = "sound_box"
     const val LISTEN_CHOOSE = "listen_choose"
     const val BUBBLE_POP = "bubble_pop"
     const val MEMORY_MATCH = "memory_match"
@@ -67,11 +71,9 @@ fun RihlatNavHost(viewModel: MainViewModel) {
     var pendingParentAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val profile = activeProfile ?: return
-
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // Gentle Screen-Time safeguard: triggers both when limit expires AND upon returning from a game
     LaunchedEffect(screenTime.isLimitReached, currentRoute) {
         if (screenTime.isLimitReached) {
             if (currentRoute == Routes.JOURNEY || currentRoute == Routes.LETTERS || currentRoute == Routes.REWARDS || currentRoute == Routes.STAGE_HUB) {
@@ -82,7 +84,20 @@ fun RihlatNavHost(viewModel: MainViewModel) {
         }
     }
 
-    NavHost(navController = navController, startDestination = Routes.JOURNEY) {
+    NavHost(navController = navController, startDestination = Routes.WELCOME_MASCOT) {
+        composable(Routes.WELCOME_MASCOT) {
+            WelcomeMascotScreen(
+                initialMascotId = profile.mascotId,
+                onSpeak = { viewModel.audioEngine.speak(it) },
+                onConfirmMascot = { chosenId ->
+                    viewModel.updateMascot(chosenId)
+                    navController.navigate(Routes.JOURNEY) {
+                        popUpTo(Routes.WELCOME_MASCOT) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(Routes.JOURNEY) {
             LaunchedEffect(Unit) { viewModel.setParentAreaOpen(false) }
             JourneyMapScreen(
@@ -139,6 +154,10 @@ fun RihlatNavHost(viewModel: MainViewModel) {
                     viewModel.audioEngine.playTapSfx()
                     navController.navigate(Routes.DOTS_LAB)
                 },
+                onLaunchSoundBox = {
+                    viewModel.audioEngine.playTapSfx()
+                    navController.navigate(Routes.SOUND_BOX)
+                },
                 onLaunchListenChoose = {
                     viewModel.audioEngine.playTapSfx()
                     navController.navigate(Routes.LISTEN_CHOOSE)
@@ -162,6 +181,7 @@ fun RihlatNavHost(viewModel: MainViewModel) {
             LetterPickerScreen(
                 initialLetterId = selectedLetterId,
                 masteryMap = masteryMap,
+                mascotId = profile.mascotId,
                 onBack = {
                     viewModel.audioEngine.playTapSfx()
                     navController.popBackStack()
@@ -242,8 +262,41 @@ fun RihlatNavHost(viewModel: MainViewModel) {
             )
         }
 
+        composable(Routes.SOUND_BOX) {
+            val stage = CurriculumData.stages.firstOrNull { it.number == selectedStageNumber }
+                ?: CurriculumData.stages.first()
+            val stageLetters = stage.letterIds.map { CurriculumData.letterById(it) }
+            SoundBoxGameScreen(
+                stageLetters = stageLetters,
+                onBack = {
+                    viewModel.audioEngine.stopSpeech()
+                    navController.popBackStack()
+                },
+                onAutoSpeak = { viewModel.audioEngine.speakIfAuto(it) },
+                onSpeak = { viewModel.audioEngine.speak(it) },
+                onStarChime = { viewModel.audioEngine.playStarChime(it) },
+                onGentleRetry = { viewModel.audioEngine.playGentleRetry() },
+                onComplete = { letterId, stars, mistakesByLetter, successes, attempts ->
+                    viewModel.completeLetterAndStage(
+                        letterId = letterId,
+                        starsEarned = stars,
+                        mistakesMade = mistakesByLetter.values.sum(),
+                        mistakesByLetter = mistakesByLetter,
+                        skillDomain = SkillDomain.AUDITORY,
+                        skillSuccesses = successes,
+                        skillAttempts = attempts
+                    ) {
+                        navController.navigate(Routes.VICTORY) {
+                            popUpTo(Routes.SOUND_BOX) { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+
         composable(Routes.LISTEN_CHOOSE) {
             ListenChooseGameScreen(
+                mascotId = profile.mascotId,
                 onBack = {
                     viewModel.audioEngine.stopSpeech()
                     navController.popBackStack()
@@ -375,9 +428,7 @@ fun RihlatNavHost(viewModel: MainViewModel) {
                     viewModel.audioEngine.playTapSfx()
                     navController.popBackStack()
                 },
-                onBuySticker = { item ->
-                    viewModel.purchaseSticker(item) {}
-                }
+                onBuySticker = { item -> viewModel.purchaseSticker(item) {} }
             )
         }
 
@@ -389,6 +440,7 @@ fun RihlatNavHost(viewModel: MainViewModel) {
                 stage = stage,
                 outcome = outcome,
                 totalStarsNow = profile.starsTotal,
+                mascotId = profile.mascotId,
                 onReplay = {
                     viewModel.audioEngine.playTapSfx()
                     navController.navigate(Routes.STAGE_HUB) {
@@ -426,6 +478,10 @@ fun RihlatNavHost(viewModel: MainViewModel) {
                     navController.navigate(Routes.PROFILES)
                 },
                 onSelectMascot = { viewModel.updateMascot(it) },
+                onOpenWelcomeMascot = {
+                    viewModel.audioEngine.playTapSfx()
+                    navController.navigate(Routes.WELCOME_MASCOT)
+                },
                 onToggleSfx = { viewModel.updateAudioSettings(sfxEnabled = it) },
                 onToggleAutoRead = { viewModel.updateAudioSettings(autoReadEnabled = it) },
                 onToggleHaptics = { viewModel.updateAudioSettings(hapticsEnabled = it) },

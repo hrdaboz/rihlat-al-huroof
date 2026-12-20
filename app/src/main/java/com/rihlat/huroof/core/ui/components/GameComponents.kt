@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
@@ -38,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -46,16 +43,25 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rihlat.huroof.R
 import com.rihlat.huroof.core.theme.AppColors
 import com.rihlat.huroof.core.theme.AppDimens
 
+/** Returns the real full-body 3D mascot cutout for the chosen companion ID. */
+fun mascotDrawableFor(mascotId: String): Int = when (mascotId) {
+    "noqta" -> R.drawable.mascot_fox_full
+    "hakeem" -> R.drawable.mascot_owl_full
+    else -> R.drawable.mascot_bunny_full
+}
+
 /**
- * Full-screen world background wrapper that centers game content on tablets/foldables
- * while keeping the colorful 3D background spanning edge-to-edge.
+ * Full-screen clean world background wrapper matching the user's Google Stitch reference scenes.
+ * Keeps background edge-to-edge on all Android phones/tablets while centering interactive UI cleanly.
  */
 @Composable
 fun WorldScaffold(
@@ -76,13 +82,12 @@ fun WorldScaffold(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0x18000000), Color.Transparent, Color(0x28000000))
+                        listOf(Color(0x14000000), Color.Transparent, Color(0x1C000000))
                     )
                 )
         )
         Box(
-            modifier = Modifier
-                .fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -96,8 +101,60 @@ fun WorldScaffold(
 }
 
 /**
- * Tactile 3D chunky game button matching design_system.md (bottom bevel border + bounce press).
+ * Real Google Stitch 3D pill button using the user's cutout 3D button art.
  */
+@Composable
+fun StitchPillButton(
+    text: String,
+    bgDrawable: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    textColor: Color = Color.White,
+    height: Dp = 60.dp,
+    fontSize: TextUnit = 18.sp,
+    enabled: Boolean = true,
+    startTextPadding: Dp = 20.dp
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.94f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "stitch_pill_scale"
+    )
+    val effectiveBg = if (enabled) bgDrawable else R.drawable.ui_pill_gray
+
+    Box(
+        modifier = modifier
+            .scale(scale)
+            .height(height)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = effectiveBg),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
+        Text(
+            text = text,
+            color = if (enabled) textColor else Color.White,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = fontSize,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.padding(start = startTextPadding, end = 18.dp, bottom = 3.dp)
+        )
+    }
+}
+
+/** Backwards-compatible wrapper that renders the user's real 3D Stitch pills! */
 @Composable
 fun ChunkyButton3D(
     text: String,
@@ -110,6 +167,16 @@ fun ChunkyButton3D(
     enabled: Boolean = true,
     leadingContent: (@Composable () -> Unit)? = null
 ) {
+    val drawable = when {
+        !enabled -> R.drawable.ui_pill_gray
+        containerColor == AppColors.MintJoy -> R.drawable.ui_pill_green
+        containerColor == AppColors.PurplePlay -> R.drawable.ui_pill_purple_glow
+        containerColor == AppColors.SkyBright || containerColor == AppColors.Primary -> R.drawable.ui_pill_blue
+        containerColor == AppColors.OrangePop || containerColor == AppColors.OrangeBright -> R.drawable.ui_pill_orange
+        else -> R.drawable.ui_pill_yellow
+    }
+    @Suppress("UNUSED_VARIABLE")
+    val ignoredBevel = bevelColor
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -117,45 +184,40 @@ fun ChunkyButton3D(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "chunky_scale"
     )
-    val bg = if (enabled) containerColor else AppColors.LockGray
-    val bv = if (enabled) bevelColor else AppColors.LockGrayDark
-    val fg = if (enabled) contentColor else Color.White
-
     Box(
         modifier = modifier
             .scale(scale)
             .height(height)
-            .shadow(6.dp, RoundedCornerShape(28.dp))
-            .clip(RoundedCornerShape(28.dp))
-            .background(bv)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
                 onClick = onClick
-            )
-            .padding(bottom = 5.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(bg)
-            .border(2.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(26.dp)),
+            ),
         contentAlignment = Alignment.Center
     ) {
+        Image(
+            painter = painterResource(id = drawable),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 20.dp)
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
         ) {
             if (leadingContent != null) {
                 leadingContent()
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
             }
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp
+                    fontSize = 17.sp
                 ),
-                color = fg,
+                color = if (enabled) contentColor else Color.White,
                 maxLines = 1
             )
         }
@@ -163,28 +225,28 @@ fun ChunkyButton3D(
 }
 
 /**
- * Tactile wooden/cream 3D card frame that scales cleanly across all screen ratios
- * (never distorts corners unlike stretched raster images).
+ * Real Google Stitch carved wooden / cream parchment panel (uses ui_panel_cream_tall / ui_panel_wood_wide).
  */
 @Composable
 fun WoodPanel3D(
     modifier: Modifier = Modifier,
-    backgroundColor: Color = AppColors.WoodCream.copy(alpha = 0.96f),
+    backgroundColor: Color = AppColors.WoodCream,
     borderColor: Color = AppColors.WoodBorder,
     bevelColor: Color = AppColors.WoodShadow,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 22.dp, vertical = 20.dp),
+    useWideWood: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .shadow(10.dp, RoundedCornerShape(28.dp))
-            .clip(RoundedCornerShape(28.dp))
-            .background(bevelColor)
-            .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(backgroundColor)
-            .border(4.dp, borderColor, RoundedCornerShape(26.dp))
-    ) {
+    @Suppress("UNUSED_VARIABLE")
+    val ignored = Triple(backgroundColor, borderColor, bevelColor)
+    val frameRes = if (useWideWood) R.drawable.ui_panel_wood_wide else R.drawable.ui_panel_cream_tall
+    Box(modifier = modifier) {
+        Image(
+            painter = painterResource(id = frameRes),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.matchParentSize()
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -205,7 +267,7 @@ fun ImageIconButton3D(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
+        targetValue = if (pressed) 0.89f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "icon_btn_scale"
     )
@@ -230,34 +292,69 @@ fun ImageIconButton3D(
     }
 }
 
+/** Real 3D ON/OFF toggle switch from Google Stitch (3d_56 / 3d_57). */
+@Composable
+fun StitchToggle3D(
+    checked: Boolean,
+    contentDescription: String,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "toggle_scale"
+    )
+    Image(
+        painter = painterResource(id = if (checked) R.drawable.ui_toggle_on else R.drawable.ui_toggle_off),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+            .size(width = 66.dp, height = 38.dp)
+            .scale(scale)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = { onCheckedChange(!checked) }
+            )
+    )
+}
+
+/** Real carved golden avatar frame (3d_144) with the selected full-body 3D mascot inside. */
 @Composable
 fun ArnoobBadge(
     size: Dp = 64.dp,
-    ringColor: Color = AppColors.GoldStar
+    ringColor: Color = AppColors.GoldStar,
+    mascotId: String = "arnoob"
 ) {
     Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(ringColor.copy(alpha = 0.25f))
-            .border(3.dp, ringColor, CircleShape),
+        modifier = Modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
+        Box(
+            modifier = Modifier
+                .size(size * 0.80f)
+                .clip(CircleShape)
+                .background(ringColor.copy(alpha = 0.28f))
+        )
         Image(
-            painter = painterResource(id = R.drawable.frame_avatar_gold),
+            painter = painterResource(id = mascotDrawableFor(mascotId)),
+            contentDescription = mascotId,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(size * 0.72f)
+        )
+        Image(
+            painter = painterResource(id = R.drawable.ui_frame_avatar_gold),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize()
         )
-        Image(
-            painter = painterResource(id = R.drawable.mascot_arnoob),
-            contentDescription = "أرنوب",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(size * 0.68f)
-        )
     }
 }
 
+/** Real Google Stitch Star & Gem HUD pills (3d_141 & 3d_142). */
 @Composable
 fun StarPillHud(
     stars: Int,
@@ -265,38 +362,44 @@ fun StarPillHud(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(AppColors.OnSurface.copy(alpha = 0.72f))
-            .border(1.5.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            modifier = Modifier.size(width = 76.dp, height = 34.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Image(
-                painter = painterResource(id = R.drawable.ic_star_gold_3d),
+                painter = painterResource(id = R.drawable.ui_pill_stars),
                 contentDescription = "نجوم",
-                modifier = Modifier.size(22.dp)
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
             )
             Text(
                 text = stars.toString(),
-                color = AppColors.GoldStar,
+                color = AppColors.OnGoldStar,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 15.sp
+                fontSize = 14.sp,
+                modifier = Modifier.padding(end = 18.dp, bottom = 1.dp)
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            modifier = Modifier.size(width = 72.dp, height = 34.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Image(
-                painter = painterResource(id = R.drawable.ic_gems_magic_3d),
+                painter = painterResource(id = R.drawable.ui_pill_gems),
                 contentDescription = "جواهر",
-                modifier = Modifier.size(20.dp)
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
             )
             Text(
                 text = gems.toString(),
-                color = AppColors.SkyBright,
+                color = AppColors.OnPurpleSoft,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 15.sp
+                fontSize = 14.sp,
+                modifier = Modifier.padding(end = 18.dp, bottom = 1.dp)
             )
         }
     }
@@ -326,6 +429,7 @@ fun StarRow(
     }
 }
 
+/** Real wooden/yellow title banner from Google Stitch (3d_136 / 3d_75 / 3d_38). */
 @Composable
 fun TitleBanner3D(
     text: String,
@@ -334,23 +438,30 @@ fun TitleBanner3D(
     borderColor: Color = AppColors.GoldDark,
     textColor: Color = AppColors.OnGoldStar
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val ignored = borderColor
+    val drawable = when (bgColor) {
+        AppColors.PurplePlay -> R.drawable.ui_pill_purple_glow
+        AppColors.MintJoy -> R.drawable.ui_pill_green
+        AppColors.OrangePop, AppColors.PinkJoy -> R.drawable.ui_pill_orange
+        else -> R.drawable.ui_plank_header
+    }
     Box(
-        modifier = modifier
-            .shadow(4.dp, RoundedCornerShape(50))
-            .clip(RoundedCornerShape(50))
-            .background(borderColor)
-            .padding(bottom = 4.dp)
-            .clip(RoundedCornerShape(50))
-            .background(bgColor)
-            .border(2.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(50))
-            .padding(horizontal = 22.dp, vertical = 10.dp),
+        modifier = modifier.height(48.dp),
         contentAlignment = Alignment.Center
     ) {
+        Image(
+            painter = painterResource(id = drawable),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.matchParentSize()
+        )
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-            color = textColor,
-            maxLines = 1
+            color = if (drawable == R.drawable.ui_plank_header) AppColors.OnGoldStar else textColor,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
         )
     }
 }

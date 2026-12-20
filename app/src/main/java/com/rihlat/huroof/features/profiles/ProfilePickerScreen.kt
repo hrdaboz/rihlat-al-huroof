@@ -137,7 +137,7 @@ fun ProfilePickerScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Box {
-                                ArnoobBadge(size = 66.dp, ringColor = color)
+                                ArnoobBadge(size = 68.dp, ringColor = color, mascotId = profile.mascotId)
                                 if (profile.isActive) {
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,

@@ -1,7 +1,6 @@
 package com.rihlat.huroof.features.journey
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,22 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.WorkspacePremium
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,17 +33,19 @@ import com.rihlat.huroof.core.data.local.LetterMasteryEntity
 import com.rihlat.huroof.core.data.local.StageProgressEntity
 import com.rihlat.huroof.core.engines.ScreenTimeStatus
 import com.rihlat.huroof.core.engines.TimerSafeguardEngine
-import com.rihlat.huroof.core.model.CompanionCatalog
 import com.rihlat.huroof.core.model.CurriculumData
 import com.rihlat.huroof.core.model.LearningStage
 import com.rihlat.huroof.core.theme.AppColors
 import com.rihlat.huroof.core.ui.components.ArnoobBadge
-import com.rihlat.huroof.core.ui.components.ChunkyButton3D
+import com.rihlat.huroof.core.ui.components.ImageIconButton3D
 import com.rihlat.huroof.core.ui.components.StarPillHud
-import com.rihlat.huroof.core.ui.components.StarRow
-import com.rihlat.huroof.core.ui.components.TitleBanner3D
+import com.rihlat.huroof.core.ui.components.StitchPillButton
 import com.rihlat.huroof.core.ui.components.WorldScaffold
 
+/**
+ * Journey Map screen built 100% from the user's real Google Stitch 3D assets
+ * (clean winding map backgrounds + real 3D nodes + real banner, chest card, pills, gear!).
+ */
 @Composable
 fun JourneyMapScreen(
     profile: ChildProfileEntity,
@@ -67,181 +59,177 @@ fun JourneyMapScreen(
     onOpenRewards: () -> Unit,
     onStartReview: (String) -> Unit
 ) {
-    val activeMascot = CompanionCatalog.byId(profile.mascotId)
     val reviewLetter = masteryMap.values.firstOrNull { it.needsReview }
-    WorldScaffold(bgResId = R.drawable.bg_world_meadow) {
+    val completedStages = stageProgress.values.count { it.bestStars > 0 }
+
+    WorldScaffold(bgResId = R.drawable.bg_map_meadow) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            // Floating Top HUD
+            // Top HUD: avatar + real star/gem pills + real 3D settings gear
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.88f))
-                        .border(2.dp, Color(profile.mascotColorHex), RoundedCornerShape(50))
-                        .clickable(onClick = onOpenProfiles)
-                        .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
-                ) {
-                    ArnoobBadge(size = 38.dp, ringColor = Color(profile.mascotColorHex))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "${activeMascot.emoji} ${profile.name}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = AppColors.OnSurface,
-                        maxLines = 1
+                Box(modifier = Modifier.clickable(onClick = onOpenProfiles)) {
+                    ArnoobBadge(
+                        size = 48.dp,
+                        ringColor = Color(profile.mascotColorHex),
+                        mascotId = profile.mascotId
                     )
                 }
 
                 StarPillHud(stars = profile.starsTotal, gems = profile.gemsTotal)
 
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .shadow(4.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(AppColors.PurplePlay)
-                        .border(2.dp, Color.White.copy(alpha = 0.6f), CircleShape)
-                        .clickable(onClick = onOpenSettings),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = "الإعدادات والصوت",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            // Gentle 3-minute wind-down warning chip
-            if (screenTime.isWarningPhase) {
-                Spacer(Modifier.height(8.dp))
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clip(RoundedCornerShape(50))
-                        .background(AppColors.OrangeBright)
-                        .border(2.dp, Color.White, RoundedCornerShape(50))
-                        .padding(horizontal = 14.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "تبقّى ${TimerSafeguardEngine.formatMinutesSeconds(screenTime.remainingSeconds)} من وقت المغامرة!",
-                        color = AppColors.OnOrangeBright,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                TitleBanner3D(
-                    text = "رحلة الحروف • ١٠ مراحل",
-                    bgColor = AppColors.GoldStar,
-                    borderColor = AppColors.GoldDark,
-                    textColor = AppColors.OnGoldStar
+                ImageIconButton3D(
+                    drawableRes = R.drawable.ui_btn_settings_blue,
+                    contentDescription = "الإعدادات والصوت",
+                    onClick = onOpenSettings,
+                    size = 48.dp
                 )
             }
 
-            // Spaced-Repetition Gentle Daily Review Pill
-            if (reviewLetter != null) {
-                val letterObj = CurriculumData.letterById(reviewLetter.letterId)
-                Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+
+            // Real Google Stitch Journey Map Banner (3d_150)
+            Image(
+                painter = painterResource(id = R.drawable.ui_banner_journey_map),
+                contentDescription = "خريطة الرحلة",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            )
+
+            // Gentle 3-minute wind-down warning chip
+            if (screenTime.isWarningPhase) {
+                Spacer(Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
-                        .clip(RoundedCornerShape(50))
-                        .background(AppColors.PinkJoy)
-                        .border(2.dp, Color.White, RoundedCornerShape(50))
-                        .clickable { onStartReview(letterObj.id) }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .height(34.dp),
+                    contentAlignment = Alignment.Center
                 ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ui_pill_orange),
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.matchParentSize()
+                    )
                     Text(
-                        text = "مراجعة لطيفة: هيا نتدرّب على حرف «${letterObj.glyph}» ✨",
+                        text = "تبقّى ${TimerSafeguardEngine.formatMinutesSeconds(screenTime.remainingSeconds)} من المغامرة!",
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            // Gentle Review Pill (when any letter needs review)
+            if (reviewLetter != null) {
+                val letterObj = CurriculumData.letterById(reviewLetter.letterId)
+                Spacer(Modifier.height(4.dp))
+                StitchPillButton(
+                    text = "مراجعة لطيفة لحرف «${letterObj.glyph}»",
+                    bgDrawable = R.drawable.ui_pill_purple_glow,
+                    onClick = { onStartReview(letterObj.id) },
+                    textColor = Color.White,
+                    height = 40.dp,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
 
-            // Winding 10-Stage Journey Path
+            Spacer(Modifier.height(6.dp))
+
+            // Real Treasure Chest Progress Card (3d_146)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clickable(onClick = onOpenRewards),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ui_card_chest_prog),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 24.dp, end = 78.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "تقدّم ${profile.name}",
+                        color = AppColors.OnGoldStar,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp
+                    )
+                    Text(
+                        text = "$completedStages / 10 مراحل",
+                        color = AppColors.Primary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+
+            // Winding 10-Stage Map with REAL 3D Google Stitch Nodes (3d_89..3d_110)
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 itemsIndexed(CurriculumData.stages) { index, stage ->
                     val unlocked = profile.unlockAllStages || profile.starsTotal >= stage.starsRequiredToUnlock
                     val bestStars = stageProgress[stage.number]?.bestStars ?: 0
                     val alignEnd = index % 2 == 1
 
-                    StagePathNode(
+                    RealStageNodeRow(
                         stage = stage,
                         unlocked = unlocked,
                         bestStars = bestStars,
-                        isFinale = stage.number == 10,
                         alignEnd = alignEnd,
                         onClick = { if (unlocked) onStageSelected(stage) }
                     )
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
 
-            // Bottom Quick Game Action Dock
+            // Bottom Dock: Real 3D Pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ChunkyButton3D(
+                StitchPillButton(
                     text = "الحروف ٢٨",
+                    bgDrawable = R.drawable.ui_pill_blue,
                     onClick = onOpenLetterPicker,
-                    containerColor = AppColors.SkyBright,
-                    bevelColor = AppColors.Primary,
-                    contentColor = AppColors.OnSkyBright,
-                    height = 54.dp,
-                    modifier = Modifier.weight(1f),
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Rounded.GridView,
-                            contentDescription = null,
-                            tint = AppColors.OnSkyBright
-                        )
-                    }
+                    textColor = Color.White,
+                    height = 56.dp,
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f)
                 )
-                ChunkyButton3D(
+                StitchPillButton(
                     text = "غرفة الكنوز",
+                    bgDrawable = R.drawable.ui_pill_purple_glow,
                     onClick = onOpenRewards,
-                    containerColor = AppColors.PurplePlay,
-                    bevelColor = AppColors.OnPurpleSoft,
-                    contentColor = Color.White,
-                    height = 54.dp,
-                    modifier = Modifier.weight(1f),
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Rounded.WorkspacePremium,
-                            contentDescription = null,
-                            tint = AppColors.GoldStar
-                        )
-                    }
+                    textColor = Color.White,
+                    height = 56.dp,
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -249,108 +237,92 @@ fun JourneyMapScreen(
 }
 
 @Composable
-private fun StagePathNode(
+private fun RealStageNodeRow(
     stage: LearningStage,
     unlocked: Boolean,
     bestStars: Int,
-    isFinale: Boolean,
     alignEnd: Boolean,
     onClick: () -> Unit
 ) {
-    val nodeBg = when {
-        !unlocked -> AppColors.LockGray
-        isFinale -> AppColors.GoldStar
-        bestStars >= 3 -> AppColors.MintJoy
-        bestStars >= 1 -> AppColors.SkyBright
-        else -> AppColors.OrangeBright
-    }
-    val nodeBevel = when {
-        !unlocked -> AppColors.LockGrayDark
-        isFinale -> AppColors.GoldDark
-        bestStars >= 3 -> AppColors.OnMintSoft
-        bestStars >= 1 -> AppColors.Primary
-        else -> AppColors.OrangePop
+    val nodeRes = when {
+        !unlocked -> R.drawable.ui_node_locked
+        stage.number == 10 -> R.drawable.ui_node_crown_orange
+        bestStars >= 3 && stage.number % 3 == 0 -> R.drawable.ui_node_shield_3s
+        bestStars >= 3 && stage.number % 2 == 0 -> R.drawable.ui_node_cyan_3s
+        bestStars >= 3 -> R.drawable.ui_node_mint_3s
+        bestStars == 2 -> R.drawable.ui_node_gray_2s
+        bestStars == 1 -> R.drawable.ui_node_gray_1s
+        stage.number % 3 == 0 -> R.drawable.ui_node_purple_3s
+        else -> R.drawable.ui_node_gold_3s
     }
     val glyphs = stage.letterIds.joinToString(" ") { CurriculumData.letterById(it).glyph }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth(0.88f)
-                .shadow(6.dp, RoundedCornerShape(24.dp))
-                .clip(RoundedCornerShape(24.dp))
-                .background(if (unlocked) AppColors.WoodShadow else AppColors.LockGrayDark)
-                .clickable(enabled = unlocked, onClick = onClick)
-                .padding(bottom = 5.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(if (unlocked) AppColors.WoodCream.copy(alpha = 0.96f) else Color(0xFFE2E8F0))
-                .border(
-                    width = 3.dp,
-                    color = if (unlocked) nodeBevel else AppColors.LockGray,
-                    shape = RoundedCornerShape(22.dp)
-                )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .fillMaxWidth(0.92f)
+                .clickable(enabled = unlocked, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(CircleShape)
-                    .background(nodeBevel)
-                    .padding(bottom = 4.dp)
-                    .clip(CircleShape)
-                    .background(nodeBg)
-                    .border(2.dp, Color.White.copy(alpha = 0.6f), CircleShape),
+                modifier = Modifier.size(80.dp),
                 contentAlignment = Alignment.Center
             ) {
-                when {
-                    !unlocked -> Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = "مقفل",
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    isFinale -> Icon(
-                        imageVector = Icons.Rounded.WorkspacePremium,
-                        contentDescription = "التتويج",
-                        tint = AppColors.OnGoldStar,
-                        modifier = Modifier.size(30.dp)
-                    )
-                    else -> Text(
+                Image(
+                    painter = painterResource(id = nodeRes),
+                    contentDescription = "المرحلة ${stage.number}",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (unlocked && stage.number < 10) {
+                    Text(
                         text = stage.number.toString(),
+                        color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp,
-                        color = if (bestStars >= 3) Color.White else AppColors.OnSurface
+                        fontSize = 24.sp,
+                        modifier = Modifier.padding(bottom = 14.dp)
                     )
                 }
             }
 
-            Spacer(Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "المرحلة ${stage.number}: ${stage.titleAr}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = if (unlocked) AppColors.OnGoldStar else AppColors.OnSurfaceVariant,
-                    maxLines = 1
-                )
-                Text(
-                    text = if (unlocked) "$glyphs • ${stage.worldNameAr}" else "تفتح عند ${stage.starsRequiredToUnlock} نجوم",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AppColors.OnSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-
             Spacer(Modifier.width(6.dp))
 
-            if (unlocked) {
-                StarRow(earnedStars = bestStars, starSize = 20.dp)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(62.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Image(
+                    painter = painterResource(
+                        id = if (unlocked) R.drawable.ui_pill_cream else R.drawable.ui_pill_gray
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+                    Text(
+                        text = "المرحلة ${stage.number}: ${stage.titleAr}",
+                        color = if (unlocked) AppColors.OnGoldStar else Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = if (unlocked) glyphs else "تفتح عند ${stage.starsRequiredToUnlock} نجوم",
+                        color = if (unlocked) AppColors.Primary else Color.White.copy(alpha = 0.9f),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

@@ -4,9 +4,9 @@
     <application
         android:name=".RihlatApp"
         android:allowBackup="true"
-        android:icon="@drawable/mascot_arnoob"
+        android:icon="@drawable/ui_logo_alif_cube"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/mascot_arnoob"
+        android:roundIcon="@drawable/ui_logo_alif_cube"
         android:supportsRtl="true"
         android:theme="@style/Theme.RihlatAlHuroof">
         <activity

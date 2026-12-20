@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -63,16 +62,14 @@ import com.rihlat.huroof.core.model.ArabicLetter
 import com.rihlat.huroof.core.model.CurriculumData
 import com.rihlat.huroof.core.model.StrokePoint
 import com.rihlat.huroof.core.theme.AppColors
-import com.rihlat.huroof.core.ui.components.ChunkyButton3D
 import com.rihlat.huroof.core.ui.components.ImageIconButton3D
-import com.rihlat.huroof.core.ui.components.TitleBanner3D
 import com.rihlat.huroof.core.ui.components.WorldScaffold
 import kotlinx.coroutines.delay
 
 /**
- * Matches Google Stitch prototype _41 (اللعب التفاعلي وتتبع رسم الحرف — رحلة الحروف).
- * Features real geometric stroke checkpoints, age-adaptive tolerance, glowing stars,
- * optional soft timer, quick letter switcher, and audio pronunciation.
+ * Pixel-faithful Tracing game matching Google Stitch reference `nano_banana_4`!
+ * Uses: clean night forest `_6`, banner `3d_32`, glowing blue frame `3d_35`,
+ * close `3d_13`, speaker `3d_23`, retry `3d_34`, real button `3d_33` (أضئ النجوم!).
  */
 @Composable
 fun TracingGameScreen(
@@ -109,28 +106,20 @@ fun TracingGameScreen(
     val guidePulse by pulseTransition.animateFloat(
         initialValue = 0.85f,
         targetValue = 1.28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 700),
-            repeatMode = RepeatMode.Reverse
-        ),
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
         label = "pulse_radius"
     )
     val guideProgress by pulseTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200),
-            repeatMode = RepeatMode.Restart
-        ),
+        animationSpec = infiniteRepeatable(tween(2200), RepeatMode.Restart),
         label = "ghost_hand_progress"
     )
 
-    // Auto-speak instruction only when auto-read is enabled in Settings
     LaunchedEffect(activeLetter.id) {
         onAutoSpeak("تَتَبَّعِ النُّجُومَ لِتَكْتُبَ حَرْفَ ${activeLetter.nameAr}")
     }
 
-    // Optional soft timer (never punishes or fails harshly!)
     LaunchedEffect(activeLetter.id, softTimerEnabled) {
         if (softTimerEnabled) {
             while (softSecondsLeft > 0) {
@@ -141,7 +130,7 @@ fun TracingGameScreen(
         }
     }
 
-    WorldScaffold(bgResId = R.drawable.bg_tracing_night) {
+    WorldScaffold(bgResId = R.drawable.bg_ref_tracing_night) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -150,122 +139,98 @@ fun TracingGameScreen(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Game Bar
+            // Top bar: real 3D close + banner `3d_32` + real speaker `3d_23`
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 ImageIconButton3D(
-                    drawableRes = R.drawable.ic_btn_close_3d,
+                    drawableRes = R.drawable.ui_btn_close_blue,
                     contentDescription = "إغلاق اللعبة",
                     onClick = onClose,
-                    size = 50.dp
+                    size = 52.dp
                 )
-                TitleBanner3D(
-                    text = "المسار المضيء",
-                    bgColor = AppColors.PurplePlay,
-                    borderColor = AppColors.OnPurpleSoft,
-                    textColor = Color.White
+                Image(
+                    painter = painterResource(id = R.drawable.ui_banner_tracing),
+                    contentDescription = "المسار المضيء",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.height(54.dp).weight(1f).padding(horizontal = 6.dp)
                 )
                 ImageIconButton3D(
-                    drawableRes = R.drawable.ic_btn_audio_3d,
+                    drawableRes = R.drawable.ui_btn_speaker_gold,
                     contentDescription = "استمع لصوت الحرف",
                     onClick = { onSpeak(activeLetter.vocalizedSpeech) },
-                    size = 50.dp
+                    size = 52.dp
                 )
             }
 
-            // Instruction Banner + Stage Letter Switcher
+            // Instruction + quick letter switcher using real 3D square tiles!
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(AppColors.OnSurface.copy(alpha = 0.85f))
-                        .border(1.5.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(50))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.mascot_arnoob),
-                        contentDescription = "أرنوب",
-                        modifier = Modifier.size(34.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "تتبّع النجوم لتكتب حرف ${activeLetter.nameAr}!",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
-                    )
-                }
+                Text(
+                    text = "تتبّع النجوم لتكتب حرف ${activeLetter.nameAr}!",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 19.sp,
+                    textAlign = TextAlign.Center
+                )
 
-                // Quick Letter Switcher
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     stageLetters.take(5).forEach { letter ->
                         val selected = letter.id == activeLetter.id
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (selected) AppColors.GoldDark else AppColors.Outline)
+                                .size(50.dp)
                                 .clickable {
                                     activeLetter = letter
                                     paths.clear()
                                     currentStroke = emptyList()
                                     hitCheckpoints = emptySet()
-                                }
-                                .padding(bottom = 4.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) AppColors.GoldStar else AppColors.OnSurface),
+                                },
                             contentAlignment = Alignment.Center
                         ) {
+                            Image(
+                                painter = painterResource(
+                                    id = if (selected) R.drawable.ui_tile_gold else R.drawable.ui_tile_mint
+                                ),
+                                contentDescription = letter.nameAr,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
                             Text(
                                 text = letter.glyph,
-                                fontSize = 22.sp,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (selected) AppColors.OnGoldStar else Color.White
+                                color = if (selected) AppColors.OnGoldStar else AppColors.OnMintSoft
                             )
                         }
                     }
                 }
 
                 AnimatedVisibility(visible = softTimerEnabled) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(AppColors.OnSurface.copy(alpha = 0.65f))
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = if (softSecondsLeft > 0)
-                                "المؤقت اللطيف: ${TimerSafeguardEngine.formatMinutesSeconds(softSecondsLeft)}"
-                            else "خذ وقتك يا بطل! ابدأ من النقطة ١",
-                            color = if (softSecondsLeft > 10) AppColors.SkyBright else AppColors.GoldStar,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Text(
+                        text = if (softSecondsLeft > 0)
+                            "المؤقت: ${TimerSafeguardEngine.formatMinutesSeconds(softSecondsLeft)}"
+                        else "خذ وقتك يا بطل!",
+                        color = AppColors.GoldStar,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
-            // Interactive Tracing Canvas Zone
+            // Real Glowing Night Tracing Frame (3d_35!)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .padding(horizontal = 4.dp),
+                    .aspectRatio(1f),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.frame_tracing_glow),
+                    painter = painterResource(id = R.drawable.ui_frame_night_glow),
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier.fillMaxSize()
@@ -273,14 +238,12 @@ fun TracingGameScreen(
 
                 Box(
                     modifier = Modifier
-                        .fillMaxSize(0.80f)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(AppColors.NightCanvas.copy(alpha = 0.92f))
+                        .fillMaxSize(0.84f)
+                        .clip(RoundedCornerShape(24.dp))
                 ) {
-                    // Giant faded letter guide behind canvas
                     Text(
                         text = activeLetter.glyph,
-                        fontSize = 175.sp,
+                        fontSize = 180.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = AppColors.GoldStar.copy(alpha = 0.14f),
                         textAlign = TextAlign.Center,
@@ -347,22 +310,6 @@ fun TracingGameScreen(
                         val w = size.width
                         val h = size.height
 
-                        // Writing baseline guides
-                        drawLine(
-                            color = AppColors.SkyBright.copy(alpha = 0.25f),
-                            start = Offset(w * 0.08f, h * 0.50f),
-                            end = Offset(w * 0.92f, h * 0.50f),
-                            strokeWidth = 3f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f))
-                        )
-                        drawLine(
-                            color = AppColors.SkyBright.copy(alpha = 0.35f),
-                            start = Offset(w * 0.08f, h * 0.72f),
-                            end = Offset(w * 0.92f, h * 0.72f),
-                            strokeWidth = 3.5f
-                        )
-
-                        // Draw dashed guide strokes + checkpoint stars
                         activeLetter.strokes.forEachIndexed { sIdx, stroke ->
                             if (!stroke.isDot && stroke.points.size >= 2) {
                                 val guidePath = Path().apply {
@@ -373,9 +320,9 @@ fun TracingGameScreen(
                                 }
                                 drawPath(
                                     path = guidePath,
-                                    color = AppColors.GoldStar.copy(alpha = 0.6f),
+                                    color = AppColors.GoldStar.copy(alpha = 0.72f),
                                     style = Stroke(
-                                        width = 14f,
+                                        width = 16f,
                                         cap = StrokeCap.Round,
                                         join = StrokeJoin.Round,
                                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 14f))
@@ -389,9 +336,8 @@ fun TracingGameScreen(
                                 val isNextTarget = key == evaluation.nextTargetKey
                                 val baseRadius = if (stroke.isDot) 20f else if (isNextTarget) 22f else 12f
                                 if (isNextTarget) {
-                                    // Pulsing glowing ring guiding exact next point in Arabic stroke order
                                     drawCircle(
-                                        color = AppColors.OrangeBright.copy(alpha = 0.42f),
+                                        color = AppColors.OrangeBright.copy(alpha = 0.45f),
                                         radius = baseRadius * guidePulse * 1.25f,
                                         center = Offset(pt.x * w, pt.y * h)
                                     )
@@ -400,7 +346,7 @@ fun TracingGameScreen(
                                     color = when {
                                         hit -> AppColors.MintJoy
                                         isNextTarget -> AppColors.OrangePop
-                                        else -> AppColors.GoldStar.copy(alpha = 0.72f)
+                                        else -> AppColors.GoldStar.copy(alpha = 0.75f)
                                     },
                                     radius = baseRadius,
                                     center = Offset(pt.x * w, pt.y * h)
@@ -414,7 +360,7 @@ fun TracingGameScreen(
                             }
                         }
 
-                        // Animated Ghost Guide orb traveling along the active stroke
+                        // Ghost guide orb
                         val activeStrokeIdx = evaluation.nextTargetKey?.first
                         val activeStroke = activeStrokeIdx?.let { activeLetter.strokes.getOrNull(it) }
                         if (activeStroke != null && !activeStroke.isDot && activeStroke.points.size >= 2) {
@@ -426,37 +372,22 @@ fun TracingGameScreen(
                             val p1 = activeStroke.points[segIdx + 1]
                             val gx = (p0.x + (p1.x - p0.x) * frac) * w
                             val gy = (p0.y + (p1.y - p0.y) * frac) * h
-                            drawCircle(
-                                color = Color.White.copy(alpha = 0.35f),
-                                radius = 26f,
-                                center = Offset(gx, gy)
-                            )
-                            drawCircle(
-                                color = AppColors.SkyBright.copy(alpha = 0.90f),
-                                radius = 12f,
-                                center = Offset(gx, gy)
-                            )
+                            drawCircle(Color.White.copy(alpha = 0.35f), 26f, Offset(gx, gy))
+                            drawCircle(AppColors.SkyBright.copy(alpha = 0.90f), 12f, Offset(gx, gy))
                         }
 
-                        // Draw child's glowing finger strokes
                         val allStrokes = if (currentStroke.isNotEmpty()) paths + listOf(currentStroke) else paths
                         allStrokes.forEach { pts ->
                             if (pts.size == 1) {
-                                drawCircle(
-                                    color = AppColors.SkyBright,
-                                    radius = 18f,
-                                    center = Offset(pts[0].x * w, pts[0].y * h)
-                                )
+                                drawCircle(AppColors.SkyBright, 18f, Offset(pts[0].x * w, pts[0].y * h))
                             } else if (pts.size >= 2) {
                                 val userPath = Path().apply {
                                     moveTo(pts.first().x * w, pts.first().y * h)
-                                    for (i in 1 until pts.size) {
-                                        lineTo(pts[i].x * w, pts[i].y * h)
-                                    }
+                                    for (i in 1 until pts.size) lineTo(pts[i].x * w, pts[i].y * h)
                                 }
                                 drawPath(
                                     path = userPath,
-                                    color = AppColors.SkyBright.copy(alpha = 0.35f),
+                                    color = AppColors.SkyBright.copy(alpha = 0.38f),
                                     style = Stroke(width = 36f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                                 )
                                 drawPath(
@@ -467,27 +398,9 @@ fun TracingGameScreen(
                             }
                         }
                     }
-
-                    // Helper Badge
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(10.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(AppColors.GoldStar)
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = if (evaluation.isComplete) "ممتاز! اضغط أضئ النجوم" else "ابدأ من النقطة الحمراء",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppColors.OnGoldStar
-                        )
-                    }
                 }
             }
 
-            // Progress Bar
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -495,7 +408,7 @@ fun TracingGameScreen(
                 LinearProgressIndicator(
                     progress = { evaluation.coverageRatio.coerceIn(0f, 1f) },
                     modifier = Modifier
-                        .fillMaxWidth(0.85f)
+                        .fillMaxWidth(0.84f)
                         .height(10.dp)
                         .clip(RoundedCornerShape(50)),
                     color = AppColors.GoldStar,
@@ -503,43 +416,44 @@ fun TracingGameScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (showEncouragementHint) "رائع! أكمل النقاط الذهبية لتُضيء النجوم"
+                    text = if (showEncouragementHint) "أكمل النقاط المضيئة!"
                     else "التقدم: ${(evaluation.coverageRatio * 100).toInt()}%",
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            // Bottom Action Controls
+            // Bottom: real retry button `3d_34` + real golden Arabic button `3d_33` (أضئ النجوم!)
+            val ready = hitCheckpoints.isNotEmpty() || paths.isNotEmpty()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ImageIconButton3D(
-                    drawableRes = R.drawable.ic_btn_retry_3d,
-                    contentDescription = "مسح الرسم وإعادة المحاولة",
+                    drawableRes = R.drawable.ui_btn_retry_blue,
+                    contentDescription = "مسح وإعادة",
                     onClick = {
                         paths.clear()
                         currentStroke = emptyList()
                         hitCheckpoints = emptySet()
                     },
-                    size = 62.dp
+                    size = 64.dp
                 )
-
-                ChunkyButton3D(
-                    text = "أضئ النجوم!",
-                    onClick = {
-                        onComplete(activeLetter, evaluation.starsEarned)
-                    },
-                    enabled = hitCheckpoints.isNotEmpty() || paths.isNotEmpty(),
-                    containerColor = AppColors.GoldStar,
-                    bevelColor = AppColors.GoldDark,
-                    contentColor = AppColors.OnGoldStar,
-                    height = 60.dp,
-                    modifier = Modifier.weight(1f)
+                Image(
+                    painter = painterResource(id = R.drawable.ui_btn_light_stars),
+                    contentDescription = "أضئ النجوم!",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(66.dp)
+                        .alpha(if (ready) 1f else 0.55f)
+                        .clickable(enabled = ready) {
+                            onComplete(activeLetter, evaluation.starsEarned)
+                        }
                 )
+                Spacer(Modifier.width(4.dp))
             }
         }
     }
